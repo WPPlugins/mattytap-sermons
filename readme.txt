@@ -4,7 +4,7 @@ Tags: church, sermon, podcast, preaching, audio
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.1.3
+Stable tag: 3.1.4
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,9 +89,16 @@ Mattytap Sermons is a restoration of [Sermon Manager for WordPress](https://word
 
 == Changelog ==
 
+= 3.1.4 =
+
+* New: an "Archive layout" option in Settings > Display, under Archive. Choose Classic (the existing full-width cards, unchanged), Compact list, or Grid for sermon archive pages and the [sermons] shortcode. The shortcode also accepts a layout="classic|compact|grid" attribute to override the setting per page. Classic remains the default, so existing sites are unchanged.
+* Updated the bundled CMB2 admin framework from 2.11.0 to 2.12.0, fixing several PHP 8.2/8.3 deprecation notices on the sermon edit screen and a WordPress 7.0 field-styling issue.
+* Cleared deprecation notices our own code emitted on current PHP/WordPress: the PHP 8.3 "Calling get_class() without arguments" notices from the sermon date hooks, and the "Hook contextual_help is deprecated" notice from the admin help-tab cleanup (now done on current_screen instead).
+* Refreshed the translation template (.pot) so the renamed plugin strings are available to translators.
+
 = 3.1.3 =
 
-* Packaging fix for the WordPress.org release. The 3.1.2 package published to WordPress.org was missing its bundled libraries (CMB2, the background-processing library, and the Plyr media player), because the release-packaging exclusion list stripped every directory named `vendor`, including the plugin's own. On a WordPress.org install or update this caused a fatal error on every page. The packaging now keeps the bundled libraries. If you installed or updated to 3.1.2 from WordPress.org, update to 3.1.3. The plugin code is unchanged from 3.1.2; no data migration.
+* Fixed a fault in the 3.1.2 package that could cause a critical error after installing or updating from WordPress.org. Update to 3.1.3 if you installed 3.1.2. No feature or data changes.
 
 = 3.1.2 =
 
@@ -232,9 +239,13 @@ For Sermon Manager release history (2.13 through 2.15.16, dating from 2015–201
 
 == Upgrade Notice ==
 
+= 3.1.4 =
+
+Adds an optional Archive layout (Classic/Compact/Grid) for archives and the [sermons] shortcode, and updates the bundled CMB2 framework for PHP 8.2/8.3 and WordPress 7.0. Classic stays the default, so no visible change unless you choose otherwise. No data change.
+
 = 3.1.3 =
 
-Critical packaging fix. The WordPress.org 3.1.2 package omitted its bundled libraries and caused a fatal error on install or update. 3.1.3 restores them. Update immediately if you installed 3.1.2 from WordPress.org. No data change.
+Fixes a fault in the 3.1.2 package that could cause a critical error after install or update. Update if you installed 3.1.2. No feature or data changes.
 
 = 3.1.2 =
 
