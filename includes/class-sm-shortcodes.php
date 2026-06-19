@@ -807,6 +807,7 @@ class SM_Shortcodes {
 			'exclude'            => '',
 			'hide_service_types' => \SermonManager::getOption( 'service_type_filtering' ) ? '' : 'yes',
 			'layout'             => '', // classic|compact|grid; empty falls back to the Display > Archive setting.
+			'group_by_month'     => '', // yes to group by preached month; empty falls back to the Display setting.
 		);
 
 		// Legacy convert.
@@ -896,48 +897,31 @@ class SM_Shortcodes {
 
 		$query_args['orderby'] = $args['orderby'];
 
-		// Add year month etc filter, adjusted for sermon date.
-		if ( 'meta_value_num' === $query_args['orderby'] ) {
-			$date_args = array(
-				'year',
-				'month',
-			);
+		// Filter by preached month/year. A ?wpfc_sermon_month=YYYY-MM request
+		// parameter (from the front-end filter dropdown) overrides the
+		// shortcode attributes, so any [sermons] instance can be filtered by
+		// month. Applied for every ordering, not only preached-date ordering,
+		// and appended to the meta_query rather than resetting it, so it never
+		// clobbers the future-hiding clause set above. Range bounds, NUMERIC
+		// comparison, and the inclusive last day come from the shared helper.
+		$filter_month = sm_get_filter_month();
+		if ( $filter_month ) {
+			$args['year']  = $filter_month['year'];
+			$args['month'] = $filter_month['month'];
+		}
 
-			foreach ( $date_args as $date_arg ) {
-				if ( ! isset( $args[ $date_arg ] ) || ! $args[ $date_arg ] ) {
-					continue;
+		if ( ! empty( $args['month'] ) || ! empty( $args['year'] ) ) {
+			$year  = ! empty( $args['year'] ) ? intval( $args['year'] ) : intval( gmdate( 'Y' ) );
+			$month = ! empty( $args['month'] ) ? intval( $args['month'] ) : 0;
+
+			$date_clause = sm_sermon_month_meta_query( $year, $month );
+
+			if ( ! empty( $date_clause ) ) {
+				if ( ! isset( $query_args['meta_query'] ) || ! is_array( $query_args['meta_query'] ) ) {
+					$query_args['meta_query'] = array();
 				}
 
-				// Reset the query.
-				$query_args['meta_query'] = array();
-
-				switch ( $date_arg ) {
-					case 'year':
-						$year = $args['year'];
-
-						$query_args['meta_query'][] = array(
-							'key'     => 'sermon_date',
-							'value'   => array(
-								strtotime( $year . '-01-01' ),
-								strtotime( $year . '-12-31' ),
-							),
-							'compare' => 'BETWEEN',
-						);
-						break;
-					case 'month':
-						$year  = $args['year'] ?: gmdate( 'Y' );
-						$month = intval( $args['month'] ) ?: gmdate( 'm' );
-
-						$query_args['meta_query'][] = array(
-							'key'     => 'sermon_date',
-							'value'   => array(
-								strtotime( $year . '-' . $args['month'] . '-' . '01' ),
-								strtotime( $year . '-' . $month . '-' . cal_days_in_month( CAL_GREGORIAN, $month, $year ) ),
-							),
-							'compare' => 'BETWEEN',
-						);
-						break;
-				}
+				$query_args['meta_query'][] = $date_clause;
 			}
 		}
 
@@ -1124,7 +1108,10 @@ class SM_Shortcodes {
 							if ( apply_filters( 'sm_shortcode_output_override', false ) ) {
 								$output = '';
 							} else {
-								$output = '<div class="wpfc-sermon wpfc-sermon-shortcode">' . wpfc_sermon_excerpt_v2( true, $args ) . '</div>';
+								// Month heading (if grouping is on) as a sibling before the card,
+								// not inside the per-sermon wrapper. Survives the wp_kses below
+								// via sm_template_allowed_html() (post context allows <h2>).
+								$output = sm_get_month_heading( $post, $args ) . '<div class="wpfc-sermon wpfc-sermon-shortcode">' . wpfc_sermon_excerpt_v2( true, $args ) . '</div>';
 							}
 
 							echo wp_kses( apply_filters( 'sm_shortcode_sermons_single_output', $output, $post, $args ), sm_template_allowed_html() );
