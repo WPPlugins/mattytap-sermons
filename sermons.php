@@ -3,7 +3,7 @@
  * Plugin Name: Mattytap Sermons
  * Plugin URI: https://github.com/mattytap/Mattytap-Sermons
  * Description: A maintained restoration of WP-for-Church's Sermon Manager: add audio and video sermons, manage preachers, series, and more.
- * Version: 3.2.0
+ * Version: 3.3.0
  * Author: Matt Fawcett (restoration); WP for Church (original)
  * Author URI: https://github.com/mattytap
  * Requires at least: 6.0
@@ -686,7 +686,7 @@ class SermonManager { // phpcs:ignore
 					$class->import();
 					add_action(
 						'admin_notices',
-						function () {
+						function () use ( $class ) {
 							if ( ! ! SermonManager::getOption( 'debug_import' ) ) :
 								?>
 								<div class="notice notice-info">
@@ -695,9 +695,15 @@ class SermonManager { // phpcs:ignore
 								</div>
 							<?php endif; ?>
 
-							<div class="notice notice-success">
-								<p><?php esc_html_e( 'Import done!', 'mattytap-sermons' ); ?></p>
-							</div>
+							<?php if ( $class instanceof SM_Import_SM && $class->import_failed ) : ?>
+								<div class="notice notice-error">
+									<p><?php esc_html_e( 'Import failed. Please check that you selected a valid export file, then try again.', 'mattytap-sermons' ); ?></p>
+								</div>
+							<?php else : ?>
+								<div class="notice notice-success">
+									<p><?php esc_html_e( 'Import done!', 'mattytap-sermons' ); ?></p>
+								</div>
+							<?php endif; ?>
 							<?php
 						}
 					);

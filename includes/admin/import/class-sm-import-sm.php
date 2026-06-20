@@ -10,8 +10,14 @@ defined( 'ABSPATH' ) or die;
 /**
  * Used to import data from XML File
  *
+ * The WXR parser sets many of its working fields dynamically (some by computed
+ * name in the tag handlers), so the class opts in to dynamic properties rather
+ * than declaring each one. This mirrors how WordPress core handles its own
+ * importer classes and silences the PHP 8.2+ dynamic-property deprecations.
+ *
  * @since 2.12.0
  */
+#[AllowDynamicProperties]
 class SM_Import_SM {
 	/**
 	 * If import debug is enabled.
@@ -33,6 +39,13 @@ class SM_Import_SM {
 	 * @var int
 	 */
 	public $start_time = 0;
+
+	/**
+	 * Whether the import failed, e.g. the uploaded file could not be read.
+	 *
+	 * @var bool
+	 */
+	public $import_failed = false;
 
 	/**
 	 * Max. supported WXR version.
@@ -296,6 +309,7 @@ class SM_Import_SM {
 			$this->log( 'Content import ended.', 0 );
 		} else {
 			/* Notify about failed file upload */
+			$this->import_failed = true;
 			$this->log( 'Error while loading export file', 0 );
 		}
 
@@ -354,27 +368,35 @@ class SM_Import_SM {
 	 */
 	function handle_upload() {
 		$file     = wp_import_handle_upload();
-		$response = array();
+		$response = array( 'status' => false );
+
+		// Each failure below bails immediately: the old code set a false status
+		// then fell through and dereferenced a WP_Error as an array (fatal), and
+		// a trailing unconditional `status = true` clobbered every failure case
+		// anyway, so the importer could never report a bad upload.
 		if ( isset( $file['error'] ) ) {
-			$response['status'] = false;
 			$this->log( 'Error message: ' . $file['error'], 0 );
-		} elseif ( ! file_exists( $file['file'] ) ) {
-			$response['status'] = false;
-			$this->log( 'The export file could not be found. It is likely that this was caused by a permissions problem.' . $file['error'], 0 );
+			return $response;
+		}
+
+		if ( ! isset( $file['file'] ) || ! file_exists( $file['file'] ) ) {
+			$this->log( 'The export file could not be found. It is likely that this was caused by a permissions problem.', 0 );
+			return $response;
 		}
 
 		$this->id = (int) $file['id'];
 		$this->log( 'Starting XML File parsing.', 0 );
+
 		$import_data = $this->XMLparse( $file['file'] );
 		if ( is_wp_error( $import_data ) ) {
-			$response['status'] = false;
 			$this->log( 'Parsing error: ' . $import_data->get_error_message(), 0 );
+			return $response;
 		}
 
-		$this->version = $import_data['version'];
+		$this->version = isset( $import_data['version'] ) ? $import_data['version'] : '1.0';
 		if ( $this->version > $this->max_wxr_version ) {
-			$response['status'] = false;
 			$this->log( 'This WXR file version may not be supported by this version of the importer. Please consider updating.', 0 );
+			return $response;
 		}
 
 		$response['status'] = true;
@@ -392,7 +414,13 @@ class SM_Import_SM {
 	 * @return array|WP_Error
 	 */
 	function XMLparse( $file ) {
-		$this->wxr_version = $this->in_post = $this->cdata = $this->data = $this->sub_data = $this->in_tag = $this->in_sub_tag = false;
+		$this->wxr_version = $this->in_post = $this->cdata = $this->in_tag = $this->in_sub_tag = false;
+		// data and sub_data accumulate parsed fields by index, so they start as
+		// arrays. They were previously false, which made the first indexed write
+		// auto-convert false to an array (deprecated in PHP 8.1+). Empty arrays
+		// satisfy the same `! empty()` guards used throughout the parser.
+		$this->data     = array();
+		$this->sub_data = array();
 		$this->authors     = $this->posts = $this->term = $this->category = $this->tag = array();
 
 		$this->log( 'XML parser setup.', 0 );
@@ -1186,6 +1214,13 @@ class SM_Import_SM {
 		wp_defer_term_counting( false );
 		wp_defer_comment_counting( false );
 
+		// An import can add the first sermons (and so the first taxonomy terms)
+		// on a fresh site. Refresh the rewrite rules so the sermon archive and
+		// feed URLs resolve straight away, rather than 404ing until permalinks
+		// are re-saved by hand. Soft flush: regenerates the rules option without
+		// touching .htaccess. See #1.
+		flush_rewrite_rules( false );
+
 		do_action( 'import_end' );
 	}
 
@@ -1268,7 +1303,7 @@ class SM_Import_SM {
 				if ( ! empty( $this->sub_data ) ) {
 					$this->data['comments'][] = $this->sub_data;
 				}
-				$this->sub_data = false;
+				$this->sub_data = array();
 				break;
 			case 'wp:commentmeta':
 				$this->sub_data['commentmeta'][] = array(
@@ -1281,36 +1316,36 @@ class SM_Import_SM {
 					$this->sub_data['name'] = $this->cdata;
 					$this->data['terms'][]  = $this->sub_data;
 				}
-				$this->sub_data = false;
+				$this->sub_data = array();
 				break;
 			case 'wp:postmeta':
 				if ( ! empty( $this->sub_data ) ) {
 					$this->data['postmeta'][] = $this->sub_data;
 				}
-				$this->sub_data = false;
+				$this->sub_data = array();
 				break;
 			case 'wp:termmeta':
 				if ( ! empty( $this->sub_data ) ) {
 					$this->data['termmeta'][] = $this->sub_data;
 				}
-				$this->sub_data = false;
+				$this->sub_data = array();
 				break;
 			case 'item':
 				$this->posts[] = $this->data;
-				$this->data    = false;
+				$this->data    = array();
 				break;
 			case 'wp:category':
 			case 'wp:tag':
 			case 'wp:term':
 				$n = substr( $tag, 3 );
 				array_push( $this->$n, $this->data );
-				$this->data = false;
+				$this->data = array();
 				break;
 			case 'wp:author':
 				if ( ! empty( $this->data['author_login'] ) ) {
 					$this->authors[ $this->data['author_login'] ] = $this->data;
 				}
-				$this->data = false;
+				$this->data = array();
 				break;
 			case 'wp:base_site_url':
 				$this->base_url = $this->cdata;
