@@ -4,7 +4,7 @@ Tags: church, sermon, podcast, preaching, audio
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.4.0
+Stable tag: 3.4.2
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,10 @@ Use the shortcode `[sermons]` in any page or post, or visit `https://yourdomain.
 
 Go to Appearance → Menus. In "Custom Links" add `https://yourdomain.example/?post_type=wpfc_sermon` as the URL and "Sermons" as the label. Click "Add to Menu".
 
+= Is Mattytap Sermons a maintained replacement for Sermon Manager? =
+
+Yes. Sermon Manager is no longer receiving updates, and Mattytap Sermons continues it as a faithful restoration: the same plugin brought up to date for current WordPress and PHP, with security fixes, and actively maintained. Your existing sermons, taxonomies, and settings carry over unchanged. Full credit to the original authors is in the Credits section.
+
 = I'm coming from Sermon Manager. Will my sermons survive? =
 
 Yes. Mattytap Sermons uses the same database schema, custom post type, taxonomies, and option keys as Sermon Manager. Activate Mattytap Sermons, deactivate Sermon Manager, and existing sermons keep working. Don't run both at once. The overlapping schema will conflict.
@@ -88,6 +92,15 @@ No. Mattytap Sermons is GPLv2 free software with no paid tier, no premium add-on
 Mattytap Sermons is a restoration of [Sermon Manager for WordPress](https://wordpress.org/plugins/sermon-manager-for-wordpress/), originally by WP for Church (Jason Westbrook and contributors). The full upstream contributor list is recorded in [CONTRIBUTORS.md](https://github.com/mattytap/Mattytap-Sermons/blob/main/CONTRIBUTORS.md). Translations were originally contributed by GITNE (German, Polish), Gilles Pilloud (French), and the Dutch translation behind v2.15.13.
 
 == Changelog ==
+
+= 3.4.2 =
+
+* Fix: a sermon with no image of its own again falls back to its series image, rather than dropping straight to the Default Image. This affects the single-sermon view, the archive cards, and the podcast feed image, and restores the behaviour of the original Sermon Manager.
+
+= 3.4.1 =
+
+* Fix: series, speaker, topic, and book images now appear on the correct items again. A one-time migration from the original Sermon Manager could attach images to the wrong terms (or none at all), so the `[sermon_images]` grid showed some items blank and others with the wrong or a duplicated image. This release repairs the affected images automatically from the preserved original data and backs up the prior state first. No action needed; images you set by hand are left untouched.
+* New: the `[sermon_images]` grid can optionally include items that have no image, showing your Default Image (Settings > Display) in their place, or a neutral placeholder if no Default Image is set. Off by default, so existing grids are unchanged; add `show_empty="yes"` to the shortcode to switch it on.
 
 = 3.4.0 =
 
@@ -274,6 +287,14 @@ This release renames the plugin from Sermon Manager to Sermon Works (text domain
 For Sermon Manager release history (2.13 through 2.15.16, dating from 2015–2018), see [`changelog.txt`](https://github.com/mattytap/Mattytap-Sermons/blob/main/changelog.txt) in the plugin directory.
 
 == Upgrade Notice ==
+
+= 3.4.2 =
+
+Restores the series-image fallback for sermons that have no image of their own (single view, archive, and podcast feed), matching the original plugin. Recommended for sites that rely on series images.
+
+= 3.4.1 =
+
+Recommended for any site using series/speaker/topic/book images. Repairs images that an earlier migration could attach to the wrong term, which left some [sermon_images] entries blank or showing the wrong image. The repair runs automatically and backs up the prior state; images set by hand are preserved.
 
 = 3.4.0 =
 
