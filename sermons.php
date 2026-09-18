@@ -3,7 +3,7 @@
  * Plugin Name: Mattytap Sermons
  * Plugin URI: https://github.com/mattytap/Mattytap-Sermons
  * Description: A maintained restoration of WP-for-Church's Sermon Manager: add audio and video sermons, manage preachers, series, and more.
- * Version: 3.4.6
+ * Version: 3.4.7
  * Author: Matt Fawcett (restoration); WP for Church (original)
  * Author URI: https://github.com/mattytap
  * Requires at least: 6.0
@@ -147,6 +147,26 @@ class SermonManager { // phpcs:ignore
 			return;
 		}
 
+		/*
+		 * The excerpt built below is derived data. Where the post body holds
+		 * anything this plugin did not generate, it is the author's own text:
+		 * a site arriving from Sermon Manager 2.30.0 keeps its whole sermon
+		 * there, because that release stopped writing the excerpt and left the
+		 * body alone. The write at the end of this method is a direct database
+		 * update with no revision behind it, so overwriting such text destroys
+		 * it beyond recovery. Leave it where it is.
+		 *
+		 * An empty body is always safe to write to, which is what a new sermon
+		 * has, and a body this plugin generated is safe to refresh, which is
+		 * what keeps core search working on sites that have always used the
+		 * description field.
+		 */
+		$existing = (string) $post->post_content;
+
+		if ( '' !== trim( $existing ) && ! sm_is_generated_sermon_excerpt( $existing, $post ) ) {
+			return;
+		}
+
 		if ( ! $skip_check ) {
 			if ( defined( 'SM_SAVING_POST' ) ) {
 				return;
@@ -155,36 +175,9 @@ class SermonManager { // phpcs:ignore
 			}
 		}
 
-		$content       = '';
-		$bible_passage = get_post_meta( $post_ID, 'bible_passage', true );
-		$has_preachers = has_term( '', 'wpfc_preacher', $post );
-		$has_series    = has_term( '', 'wpfc_sermon_series', $post );
-
-		if ( $bible_passage ) {
-			$content .= __( 'Bible Text:', 'mattytap-sermons' ) . ' ' . $bible_passage;
-		}
-
-		if ( $has_preachers ) {
-			if ( $bible_passage ) {
-				$content .= ' | ';
-			}
-
-			$content .= sm_get_taxonomy_field( 'wpfc_preacher', 'singular_name' ) . ': ';
-			$content .= wp_strip_all_tags( get_the_term_list( $post->ID, 'wpfc_preacher', '', ', ', '' ) );
-		}
-
-		if ( $has_series ) {
-			if ( $has_preachers ) {
-				$content .= ' | ';
-			}
-			$content .= wp_strip_all_tags( get_the_term_list( $post->ID, 'wpfc_sermon_series', __( 'Series:', 'mattytap-sermons' ) . ' ', ', ', '' ) );
-		}
-
-		$description = wp_strip_all_tags( trim( get_post_meta( $post->ID, 'sermon_description', true ) ) );
-
-		if ( '' !== $description ) {
-			$content .= ' | ' . $description;
-		}
+		// Built by sm_build_sermon_excerpt() so the render path can recognise
+		// this plugin's own excerpt and decline to show it as a description.
+		$content = sm_build_sermon_excerpt( $post );
 
 		/**
 		 * Allows to modify sermon content that will be saved as "post_content".
