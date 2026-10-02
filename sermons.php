@@ -3,7 +3,7 @@
  * Plugin Name: Mattytap Sermons
  * Plugin URI: https://github.com/mattytap/Mattytap-Sermons
  * Description: A maintained restoration of WP-for-Church's Sermon Manager: add audio and video sermons, manage preachers, series, and more.
- * Version: 3.4.9
+ * Version: 3.4.10
  * Author: Matt Fawcett (restoration); WP for Church (original)
  * Author URI: https://github.com/mattytap
  * Requires at least: 6.0
@@ -232,7 +232,8 @@ class SermonManager { // phpcs:ignore
 				switch ( $orderby ) {
 					case 'date_preached':
 						$query->set( 'meta_key', 'sermon_date' );
-						$query->set( 'meta_value_num', time() );
+						// sermon_date is stored as site-local wall time, so compare with site-local "now". See #75.
+						$query->set( 'meta_value_num', current_time( 'timestamp' ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Matches how sermon_date is stored.
 						$query->set( 'meta_compare', '<=' );
 						$query->set( 'orderby', 'meta_value_num' );
 						break;

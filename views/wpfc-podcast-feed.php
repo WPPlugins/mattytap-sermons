@@ -99,7 +99,7 @@ switch ( SermonManager::getOption( 'archive_orderby' ) ) {
 	case 'date_preached':
 		$args += array(
 			'meta_key'       => 'sermon_date',
-			'meta_value_num' => time(),
+			'meta_value_num' => current_time( 'timestamp' ), // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- sermon_date is stored as site-local wall time. See #75.
 			'meta_compare'   => '<=',
 			'orderby'        => 'meta_value_num',
 		);
@@ -302,22 +302,27 @@ $cover_image_url  = $settings['itunes_cover_image'];
 				$audio_url_wp      = $audio_id ? wp_get_attachment_url( intval( $audio_id ) ) : false;
 				$audio_url         = $audio_id && $audio_url_wp ? $audio_url_wp : get_post_meta( $post->ID, 'sermon_audio', true );
 				$audio_raw         = str_ireplace( 'https://', 'http://', $audio_url );
+				// Keep any query string (Dropbox-style ?rlkey=...&dl=1) out of the filename encoding below. See #71.
+				$audio_query_p     = strpos( $audio_raw, '?' );
+				$audio_query       = false !== $audio_query_p ? substr( $audio_raw, $audio_query_p ) : '';
+				$audio_raw         = false !== $audio_query_p ? substr( $audio_raw, 0, $audio_query_p ) : $audio_raw;
 				$audio_p           = strrpos( $audio_raw, '/' ) + 1;
 				$audio_raw         = urldecode( $audio_raw );
-				$audio             = substr( $audio_raw, 0, $audio_p ) . rawurlencode( substr( $audio_raw, $audio_p ) );
+				$audio             = substr( $audio_raw, 0, $audio_p ) . rawurlencode( substr( $audio_raw, $audio_p ) ) . $audio_query;
 				$speakers          = wp_strip_all_tags( get_the_term_list( $post->ID, 'wpfc_preacher', '', ' &amp; ', '' ) );
 				$speakers_terms    = get_the_terms( $post->ID, 'wpfc_preacher' );
 				$speaker           = $speakers_terms ? $speakers_terms[0]->name : '';
 				$series            = wp_strip_all_tags( get_the_term_list( $post->ID, 'wpfc_sermon_series', '', ', ', '' ) );
 				$topics            = wp_strip_all_tags( get_the_term_list( $post->ID, 'wpfc_sermon_topics', '', ', ', '' ) );
-				$post_image        = get_sermon_image_url( $settings['podcast_sermon_image_series'] );
+				$post_image        = get_sermon_image_url( $settings['podcast_sermon_image_series'], 'full' );
 				$post_image        = str_ireplace( 'https://', 'http://', ! empty( $post_image ) ? $post_image : '' );
 				$audio_duration    = get_post_meta( $post->ID, '_wpfc_sermon_duration', true ) ?: '0:00';
 				$audio_file_size   = get_post_meta( $post->ID, '_wpfc_sermon_size', 'true' ) ?: 0;
 				$description       = strip_shortcodes( sm_do_sermon_blocks( sm_get_sermon_description_raw( $post->ID ) ) );
 				$description       = str_replace( '&nbsp;', '', $settings['enable_podcast_html_description'] ? stripslashes( wpautop( wp_filter_kses( $description ) ) ) : stripslashes( wp_filter_nohtml_kses( $description ) ) );
-				$description_short = substr( wp_strip_all_tags( $description, true ), 0, 255 );
-				$description_short = strlen( $description_short ) === 255 ? $description_short . '...' : $description_short;
+				// Count characters, not bytes, so a multi-byte character is never cut in half. See #73.
+				$description_short = mb_substr( wp_strip_all_tags( $description, true ), 0, 255 );
+				$description_short = mb_strlen( $description_short ) === 255 ? $description_short . '...' : $description_short;
 
 				// Escape any `]]>` so an attacker-supplied description can't break out of the CDATA blocks below.
 				$description       = str_replace( ']]>', ']]]]><![CDATA[>', $description );
