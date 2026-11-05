@@ -3,7 +3,7 @@
  * Plugin Name: Mattytap Sermons
  * Plugin URI: https://github.com/mattytap/Mattytap-Sermons
  * Description: A maintained restoration of WP-for-Church's Sermon Manager: add audio and video sermons, manage preachers, series, and more.
- * Version: 3.6.3
+ * Version: 3.7.0
  * Author: Matt Fawcett (restoration); WP for Church (original)
  * Author URI: https://github.com/mattytap
  * Requires at least: 6.0
@@ -336,6 +336,8 @@ class SermonManager { // phpcs:ignore
 				$sm_data = array(
 					'debug'                    => defined( 'WP_DEBUG' ) && WP_DEBUG === true ? 1 : 0,
 					'use_native_player_safari' => SermonManager::getOption( 'use_native_player_safari', false ) ? 1 : 0,
+					// Plyr's own icons, served from here rather than from cdn.plyr.io.
+					'icon_url'                 => SM_URL . 'assets/vendor/svg/plyr.svg',
 				);
 				wp_add_inline_script(
 					'wpfc-sm-plyr-loader',
