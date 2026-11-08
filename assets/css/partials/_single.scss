@@ -3,8 +3,9 @@
     text-align: center;
   }
 
+  // No negative side margins: they overflow where the column meets the screen edge (#87).
   &-meta {
-    margin: 8px -8px 0 -8px;
+    margin: 8px 0 0;
   }
 
   &-meta-item {
@@ -21,6 +22,12 @@
   &-title {
     margin: 0;
     padding: 0;
+  }
+
+  // Held to its column where the theme doesn't cap images itself (#98).
+  &-image-img {
+    max-width: 100%;
+    height: auto;
   }
 
   .wp-video {
@@ -50,6 +57,7 @@
   &-audio {
     display: flex;
     justify-content: center;
+    container: sm-audio / inline-size;
   }
 
   &-audio-download {
@@ -105,8 +113,11 @@
     }
   }
 
-  .player-plyr .plyr {
+  // Stretched by its own row: .wpfc-sermon-single reaches the page only through
+  // post_class, which block themes and some classic themes never print (#99).
+  &-audio.player-plyr .plyr {
     flex: 1;
+    min-width: 0;
   }
 
   &-description {
@@ -157,4 +168,21 @@
       text-align: right;
     }
   }
+}
+
+// On a narrow player the seek bar is the only thing that gives, so the volume slider
+// goes (phones have their own volume buttons) and the download cell slims (#99).
+@container sm-audio (max-width: 480px) {
+  .wpfc-sermon-single-audio .plyr__volume input[type="range"] {
+    display: none;
+  }
+
+  .wpfc-sermon-single-audio-download {
+    padding: 0 .75rem;
+  }
+}
+
+// Closes the default wrapper, so floated theme columns don't let the footer ride up (#95).
+.wpfc-sermon-clear {
+  clear: both;
 }

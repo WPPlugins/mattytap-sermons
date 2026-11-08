@@ -252,6 +252,17 @@ function sm_block_theme_compatibility_option( $value ) {
 add_filter( 'pre_option_sermonmanager_theme_compatibility', 'sm_block_theme_compatibility_option' );
 
 /**
+ * Reads Theme Compatibility as on, while a sermon card renders inside a theme's search result.
+ *
+ * @since 3.8.0
+ *
+ * @return string Always 'yes'.
+ */
+function sm_theme_compatibility_yes() {
+	return 'yes';
+}
+
+/**
  * The slug of the block template drawing this page, when WordPress says.
  *
  * WordPress 6.3 and later record it; earlier versions return an empty string.
@@ -299,11 +310,12 @@ function sm_block_template_is_sermon_specific() {
  * Whether the theme already shows this sermon's featured image.
  *
  * True on a block theme whose template holds a Featured Image block and the
- * sermon has a featured image, and on Twenty Nineteen when its header is
- * showing the image. The sermon view then leaves its own image out rather
- * than show it twice.
+ * sermon has a featured image, and on Twenty Nineteen, Twenty Ten, Twenty
+ * Eleven and Twenty Seventeen when their header is showing the image. The sermon view
+ * then leaves its own image out rather than show it twice.
  *
  * @since 3.6.0
+ * @since 3.8.0 Twenty Ten, Twenty Eleven and Twenty Seventeen.
  *
  * @return bool True when the theme shows the featured image itself.
  */
@@ -317,7 +329,42 @@ function sm_theme_shows_featured_image() {
 			&& false !== strpos( $_wp_current_template_content, '<!-- wp:post-featured-image' );
 	}
 
-	return sm_twentynineteen_shows_sermon_header();
+	return sm_twentynineteen_shows_sermon_header() || sm_classic_header_shows_sermon_image();
+}
+
+/**
+ * Whether Twenty Ten's, Twenty Eleven's or Twenty Seventeen's header shows this sermon's featured image.
+ *
+ * Each theme's own test, from its header.php: Twenty Ten and Twenty Eleven use a featured
+ * image at least as wide as its header image; Twenty Seventeen shows it below
+ * the header on singles.
+ *
+ * @since 3.8.0
+ *
+ * @return bool True when the theme's header shows the featured image.
+ */
+function sm_classic_header_shows_sermon_image() {
+	if ( ! is_singular( 'wpfc_sermon' ) ) {
+		return false;
+	}
+
+	switch ( get_option( 'template' ) ) {
+		case 'twentyten':
+		case 'twentyeleven':
+			$post_id = get_queried_object_id();
+			// Twenty Eleven skips the whole header image block when the header image is removed; Twenty Ten doesn't.
+			if ( ! has_post_thumbnail( $post_id ) || ( 'twentyeleven' === get_option( 'template' ) && ! get_header_image() ) ) {
+				return false;
+			}
+			$width = (int) get_theme_support( 'custom-header', 'width' );
+			$image = wp_get_attachment_image_src( get_post_thumbnail_id( $post_id ), array( $width, $width ) );
+
+			return $image && $image[1] >= $width;
+		case 'twentyseventeen':
+			return function_exists( 'twentyseventeen_should_show_featured_image' ) && twentyseventeen_should_show_featured_image();
+	}
+
+	return false;
 }
 
 /**
@@ -416,6 +463,26 @@ function sm_in_sermon_post_content_block() {
 	return is_archive() || is_search();
 }
 
+/**
+ * Whether Kubio is printing the viewed sermon's content.
+ *
+ * Kubio's single template calls the_content() without the_post(), so
+ * in_the_loop() never turns true and the sermon view was left out (#89).
+ * Only the viewed sermon counts, and only in the page body, so content
+ * filters run from the page head (SEO plugins) are left alone.
+ *
+ * @since 3.8.0
+ *
+ * @return bool True while Kubio prints a single sermon's content.
+ */
+function sm_kubio_sermon_content() {
+	return 'kubio' === get_option( 'template' )
+		&& is_singular( 'wpfc_sermon' )
+		&& get_the_ID() === get_queried_object_id()
+		&& did_action( 'wp_body_open' )
+		&& ! doing_action( 'wp_head' );
+}
+
 if ( ! SermonManager::getOption( 'disable_layouts', false ) ) {
 	/**
 	 * Include template files.
@@ -447,10 +514,46 @@ if ( ! SermonManager::getOption( 'disable_layouts', false ) ) {
 			return $content;
 		}
 
-		if ( 'wpfc_sermon' === get_post_type() && ( in_the_loop() == true || sm_in_sermon_post_content_block() ) ) {
+		if ( 'wpfc_sermon' === get_post_type() && ( in_the_loop() == true || sm_in_sermon_post_content_block() || sm_kubio_sermon_content() ) ) {
 			$editor_content = $content;
+
+			/*
+			 * WordPress is building an excerpt from the content: a theme or the
+			 * Post Excerpt block called get_the_excerpt(). Core strips the tags
+			 * from whatever comes back, which would flatten the sermon view into
+			 * one run-on line, so give it plain text instead: the description,
+			 * or where there is none, the preached date, passage, preacher and
+			 * series (#101). Feeds are left as they were.
+			 */
+			if ( doing_filter( 'get_the_excerpt' ) && ! is_feed() ) {
+				$description = strip_shortcodes( sm_get_sermon_description_raw() );
+
+				if ( '' !== trim( wp_strip_all_tags( $description ) ) ) {
+					return $description;
+				}
+
+				$summary = array_filter( array( (string) sm_get_the_date(), sm_build_sermon_excerpt( get_the_ID() ) ) );
+
+				return implode( ' | ', $summary );
+			}
+
 			if ( ! is_feed() && ( is_archive() || is_search() ) ) {
+				/*
+				 * The theme's own template draws search results, title and image
+				 * included, whatever the setting. So the card takes the form it has
+				 * with Theme Compatibility on, rather than repeat them (#100).
+				 */
+				$theme_draws_result = is_search() && ! SermonManager::getOption( 'theme_compatibility' );
+
+				if ( $theme_draws_result ) {
+					add_filter( 'pre_option_sermonmanager_theme_compatibility', 'sm_theme_compatibility_yes', 20 );
+				}
+
 				$content = wpfc_sermon_excerpt_v2( true );
+
+				if ( $theme_draws_result ) {
+					remove_filter( 'pre_option_sermonmanager_theme_compatibility', 'sm_theme_compatibility_yes', 20 );
+				}
 			} elseif ( is_singular() && is_main_query() ) {
 				$content = wpfc_sermon_single_v2( true );
 

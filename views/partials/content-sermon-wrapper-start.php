@@ -38,13 +38,16 @@ switch ( $template ) {
 		echo '<div id="primary" class="content-area"><div id="main" role="main" class="site-main wpfc-sermon-container wpfc-twentyfifteen ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'twentysixteen':
-		echo '<div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-twentysixteen ' . esc_attr( $additional_classes ) . '" role="main">';
+		// Twenty Sixteen's single.php:12-13. Its gutters sit on content blocks, not the column,
+		// so .page-content (gutters only, used by its 404 template) gives our content the same margins.
+		echo '<div id="primary" class="content-area"><main id="main" class="site-main"><div class="page-content wpfc-sermon-container wpfc-twentysixteen ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'twentyseventeen':
 		echo '<div class="wrap"><div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-twentyseventeen ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'twentynineteen':
-		echo '<section id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-twentynineteen ' . esc_attr( $additional_classes ) . '">';
+		// Twenty Nineteen's single.php:15-16. Its column lives on .entry .entry-content, so the loop sits inside that pair.
+		echo '<div id="primary" class="content-area"><main id="main" class="site-main"><div class="entry"><div class="entry-content wpfc-sermon-container wpfc-twentynineteen ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'twentytwentyfour':
 		echo '<div class="wp-block-group has-global-padding is-layout-constrained wp-block-group-is-layout-constrained"><div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-twentytwentyfour ' . esc_attr( $additional_classes ) . '">';
@@ -96,7 +99,7 @@ switch ( $template ) {
 		break;
 	case 'hueman':
 	case 'hueman-pro':
-		echo '<section class="content"><div class="pad group wpfc-sermon-container wpfc-hueman ' . esc_attr( $additional_classes ) . '">';
+		echo '<section class="content"><div class="pad hu-pad group wpfc-sermon-container wpfc-hueman ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'NativeChurch':
 		echo '<div id="content" class="content full"><div class="container"><div class="row"><div class="col-md-12 posts-archive wpfc-sermon-container wpfc-NativeChurch ' . esc_attr( $additional_classes ) . '" id="content-col">';
@@ -796,6 +799,221 @@ switch ( $template ) {
 
 			ob_start();
 		}
+		break;
+	case 'onepress':
+		// OnePress's own markup (single.php and archive.php), so its sidebar layout setting applies.
+		$sm_onepress_layout = function_exists( 'onepress_get_layout' ) ? onepress_get_layout() : 'right-sidebar';
+		echo '<div id="content" class="site-content">';
+		if ( function_exists( 'onepress_breadcrumb' ) ) {
+			onepress_breadcrumb();
+		}
+		echo '<div id="content-inside" class="container ' . esc_attr( $sm_onepress_layout ) . '"><div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-onepress ' . esc_attr( $additional_classes ) . '" role="main">';
+		break;
+	case 'envo-royal':
+		// Envo Royal's own markup (single.php:4-8, archive.php:4-5). Its header already opens .container.
+		$sm_envo_columns = '12';
+		if ( ! apply_filters( 'sm_disable_sidebar', false ) && function_exists( 'envo_royal_main_content_width_columns' ) ) {
+			// Echoes 9 with the right sidebar active, else 12 (functions.php:337).
+			ob_start();
+			envo_royal_main_content_width_columns();
+			$sm_envo_columns = (string) absint( ob_get_clean() );
+		}
+		if ( is_singular() ) {
+			echo '<div class="row single-post"><article class="col-md-' . esc_attr( $sm_envo_columns ) . '"><div class="single-post-content wpfc-sermon-container wpfc-envo-royal ' . esc_attr( $additional_classes ) . '">';
+		} else {
+			echo '<div class="row"><div class="col-md-' . esc_attr( $sm_envo_columns ) . ' wpfc-sermon-container wpfc-envo-royal ' . esc_attr( $additional_classes ) . '">';
+		}
+		break;
+	case 'total':
+		// Total's own page markup (inc/hooks/single.php and archive.php), so its container and sidebar CSS apply.
+		if ( is_singular() ) {
+			if ( function_exists( 'total_single_header' ) ) {
+				// The theme's title bar and breadcrumbs, as single.php prints them.
+				total_single_header();
+			}
+			$sm_total_container = function_exists( 'total_content_container_class' ) ? total_content_container_class() : 'ht-container';
+		} else {
+			if ( function_exists( 'total_archive_header' ) ) {
+				// The archive title bar and breadcrumbs, as archive.php prints them.
+				total_archive_header();
+			}
+			$sm_total_container = 'ht-container';
+		}
+		echo '<div class="' . esc_attr( $sm_total_container ) . ' ht-clearfix"><div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-total ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'mantra':
+		// Mantra's own markup (single.php:12-15, archive.php:17-20). Its #primary is the sidebar, so we mustn't use that id.
+		echo '<section id="container"><div id="content" role="main" class="wpfc-sermon-container wpfc-mantra ' . esc_attr( $additional_classes ) . '">';
+		if ( function_exists( 'cryout_before_content_hook' ) ) {
+			// Breadcrumbs and the Above Content widget area.
+			cryout_before_content_hook();
+		}
+		break;
+	case 'kubio':
+		// Kubio's own section, boxed container and content column.
+		// Single: template-parts/content/single.php lines 1 to 7. Archive: template-parts/content/index.php lines 1 to 7.
+		// Kubio has no sidebar, and its archive masonry grid is for its own cards, so neither is reproduced.
+		if ( is_singular() ) {
+			echo '<div id="content"><div class="wp-block wp-block-kubio-query-layout position-relative wp-block-kubio-query-layout__outer kubio-single__k__single-lAFSH8Xo9x-outer kubio-local-521-outer d-flex h-section-global-spacing align-items-lg-center align-items-md-center align-items-center" data-kubio="kubio/query-layout"><div class="position-relative wp-block-kubio-query-layout__inner kubio-single__k__single-lAFSH8Xo9x-inner kubio-local-521-inner h-section-grid-container h-section-boxed-container"><div class="wp-block wp-block-kubio-row position-relative wp-block-kubio-row__container kubio-single__k__single-baLWB4dRKjp-container kubio-local-522-container gutters-row-lg-0 gutters-row-v-lg-0 gutters-row-md-0 gutters-row-v-md-0 gutters-row-0 gutters-row-v-0" data-kubio="kubio/row"><div class="position-relative wp-block-kubio-row__inner kubio-single__k__single-baLWB4dRKjp-inner kubio-local-522-inner h-row align-items-lg-stretch align-items-md-stretch align-items-stretch justify-content-lg-center justify-content-md-center justify-content-center gutters-col-lg-0 gutters-col-v-lg-0 gutters-col-md-0 gutters-col-v-md-0 gutters-col-0 gutters-col-v-0"><div class="wp-block wp-block-kubio-column position-relative wp-block-kubio-column__container kubio-single__k__single-kxeqsSpdy-n-container kubio-local-523-container d-flex h-col-lg-auto h-col-md-auto h-col-auto" data-kubio="kubio/column"><div class="position-relative wp-block-kubio-column__inner kubio-single__k__single-kxeqsSpdy-n-inner kubio-local-523-inner d-flex h-flex-basis h-px-lg-3 v-inner-lg-0 h-px-md-3 v-inner-md-0 h-px-3 v-inner-0"><div class="position-relative wp-block-kubio-column__align kubio-single__k__single-kxeqsSpdy-n-align kubio-local-523-align h-y-container h-column__content h-column__v-align flex-basis-100 align-self-lg-start align-self-md-start align-self-start wpfc-sermon-container wpfc-kubio ' . esc_attr( $additional_classes ) . '">';
+		} else {
+			echo '<div id="content"><div class="wp-block wp-block-kubio-query-layout position-relative wp-block-kubio-query-layout__outer kubio-index__k__1MCYzfcZN-outer kubio-local-184-outer d-flex h-section-global-spacing align-items-lg-center align-items-md-center align-items-center" data-kubio="kubio/query-layout" id="blog-layout"><div class="position-relative wp-block-kubio-query-layout__inner kubio-index__k__1MCYzfcZN-inner kubio-local-184-inner h-section-grid-container h-section-boxed-container"><div class="wp-block wp-block-kubio-row position-relative wp-block-kubio-row__container kubio-index__k__baLWB4dRKjp-container kubio-local-185-container gutters-row-lg-0 gutters-row-v-lg-0 gutters-row-md-0 gutters-row-v-md-0 gutters-row-3 gutters-row-v-0" data-kubio="kubio/row"><div class="position-relative wp-block-kubio-row__inner kubio-index__k__baLWB4dRKjp-inner kubio-local-185-inner h-row align-items-lg-stretch align-items-md-stretch align-items-stretch justify-content-lg-center justify-content-md-center justify-content-center gutters-col-lg-0 gutters-col-v-lg-0 gutters-col-md-0 gutters-col-v-md-0 gutters-col-3 gutters-col-v-0"><div class="wp-block wp-block-kubio-column position-relative wp-block-kubio-column__container kubio-index__k__kxeqsSpdy-n-container kubio-local-186-container d-flex h-col-lg h-col-md h-col-auto" data-kubio="kubio/column"><div class="position-relative wp-block-kubio-column__inner kubio-index__k__kxeqsSpdy-n-inner kubio-local-186-inner d-flex h-flex-basis h-px-lg-2 v-inner-lg-0 h-px-md-2 v-inner-md-0 h-px-2 v-inner-0"><div class="position-relative wp-block-kubio-column__align kubio-index__k__kxeqsSpdy-n-align kubio-local-186-align h-y-container h-column__content h-column__v-align flex-basis-100 align-self-lg-start align-self-md-start align-self-start wpfc-sermon-container wpfc-kubio ' . esc_attr( $additional_classes ) . '">';
+		}
+		break;
+	case 'twentytwenty':
+		// Twenty Twenty's singular.php:15 and template-parts/content.php:28. The column is the theme's own .section-inner.thin (58rem).
+		echo '<main id="site-content"><div class="post-inner"><div class="section-inner thin wpfc-sermon-container wpfc-twentytwenty ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'twentytwentyone':
+		// Twenty Twenty-One opens #primary and #main in header.php. Its post column is the .default-max-width utility (style.css:695).
+		echo '<div class="default-max-width wpfc-sermon-container wpfc-twentytwentyone ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'generatepress':
+		// GeneratePress's single.php:14-22 and archive.php:68-76. Its attribute helper adds the layout classes, including the old float grid.
+		if ( function_exists( 'generate_do_attr' ) ) {
+			echo '<div ';
+			generate_do_attr( 'content' );
+			echo '><main ';
+			generate_do_attr( 'main' );
+			echo '>';
+		} else {
+			echo '<div id="primary" class="content-area"><main id="main" class="site-main">';
+		}
+		do_action( 'generate_before_main_content' );
+		// The theme's content box, as in content-single.php:13.
+		echo '<div class="inside-article wpfc-sermon-container wpfc-generatepress ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'blocksy':
+		// Blocksy opens main in header.php. This is template-parts/archive.php:146-156, and the plain-container branch of template-parts/single.php:58-63.
+		$sm_blocksy_class = 'ct-container';
+		$sm_blocksy_attrs = array();
+		if ( is_singular() && function_exists( 'blocksy_get_page_structure' ) && 'narrow' === blocksy_get_page_structure() ) {
+			$sm_blocksy_class = 'ct-container-narrow';
+		}
+		if ( ! apply_filters( 'sm_disable_sidebar', false ) && function_exists( 'blocksy_sidebar_position_attr' ) ) {
+			$sm_blocksy_attrs = blocksy_sidebar_position_attr( array( 'array' => true ) );
+		}
+		if ( function_exists( 'blocksy_get_v_spacing' ) ) {
+			$sm_blocksy_attrs = array_merge( $sm_blocksy_attrs, blocksy_get_v_spacing( array( 'array' => true ) ) );
+		}
+		echo '<div class="' . esc_attr( $sm_blocksy_class ) . '"';
+		foreach ( $sm_blocksy_attrs as $sm_attr => $sm_value ) {
+			echo ' ' . esc_attr( $sm_attr ) . '="' . esc_attr( $sm_value ) . '"';
+		}
+		echo '>';
+		do_action( is_singular() ? 'blocksy:single:container:top' : 'blocksy:archive:container:top' );
+		echo '<section class="wpfc-sermon-container wpfc-blocksy ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'neve':
+		// Neve's single.php:9-18 and index.php:63-97, so its container and sidebar settings apply.
+		$neve_context = is_singular() ? 'single-post' : 'blog-archive';
+		$neve_outer   = is_singular() ? 'single-post-container' : 'archive-container';
+		$neve_inner   = is_singular() ? 'nv-single-post-wrap col' : 'nv-index-posts blog col';
+		echo '<div class="' . esc_attr( apply_filters( 'neve_container_class_filter', 'container', $neve_context ) . ' ' . $neve_outer ) . '"><div class="row">';
+		if ( ! apply_filters( 'sm_disable_sidebar', false ) ) {
+			// Prints only when the Customizer puts the sidebar on the left.
+			do_action( 'neve_do_sidebar', $neve_context, 'left' );
+		}
+		echo '<div class="' . esc_attr( $neve_inner ) . ' wpfc-sermon-container wpfc-neve ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'popularfx':
+		// PopularFX's single.php and archive.php: a bare main, sidebar beside it.
+		// Its content box is the .article class on each post, so our container carries it.
+		echo '<main id="primary" class="site-main"><div class="article wpfc-sermon-container wpfc-popularfx ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'lightning':
+		if ( function_exists( 'lightning_is_g3' ) && lightning_is_g3() && function_exists( 'lightning_get_the_class_name' ) ) {
+			// Lightning G3 prints its site header, page header and breadcrumb from _g3/index.php:43-104,
+			// not header.php, so the wrapper prints them through the theme's own parts and hooks.
+			do_action( 'lightning_site_header_before', 'lightning_site_header_before' );
+			if ( apply_filters( 'lightning_is_site_header', true, 'site_header' ) ) {
+				lightning_get_template_part( 'template-parts/site-header' );
+			}
+			do_action( 'lightning_site_header_after', 'lightning_site_header_after' );
+
+			do_action( 'lightning_page_header_before', 'lightning_page_header_before' );
+			if ( apply_filters( 'lightning_is_page_header', true, 'page_header' ) ) {
+				lightning_get_template_part( 'template-parts/page-header' );
+			}
+			do_action( 'lightning_page_header_after', 'lightning_page_header_after' );
+
+			do_action( 'lightning_breadcrumb_before', 'lightning_breadcrumb_before' );
+			if ( apply_filters( 'lightning_is_breadcrumb_position_normal', true, 'breadcrumb_position_normal' ) && apply_filters( 'lightning_is_breadcrumb', true, 'breadcrumb' ) && class_exists( '\VektorInc\VK_Breadcrumb\VkBreadcrumb' ) ) {
+				$lightning_breadcrumb = new \VektorInc\VK_Breadcrumb\VkBreadcrumb();
+				$lightning_breadcrumb->the_breadcrumb(
+					array(
+						'id_outer'        => 'breadcrumb',
+						'class_outer'     => 'breadcrumb',
+						'class_inner'     => 'container',
+						'class_list'      => 'breadcrumb-list',
+						'class_list_item' => 'breadcrumb-list__item',
+					)
+				);
+			}
+			do_action( 'lightning_breadcrumb_after', 'lightning_breadcrumb_after' );
+
+			do_action( 'lightning_site_body_before', 'lightning_site_body_before' );
+			echo '<div class="' . esc_attr( lightning_get_the_class_name( 'site-body' ) ) . '">';
+			do_action( 'lightning_site_body_prepend', 'lightning_site_body_prepend' );
+			echo '<div class="' . esc_attr( lightning_get_the_class_name( 'site-body-container' ) ) . ' container">';
+			echo '<div class="' . esc_attr( lightning_get_the_class_name( 'main-section' ) ) . ' wpfc-sermon-container wpfc-lightning ' . esc_attr( $additional_classes ) . '" id="main" role="main">';
+			do_action( 'lightning_main_section_prepend', 'lightning_main_section_prepend' );
+		} else {
+			// Lightning G2 prints its site header from header.php; keep the generic markup for now.
+			echo '<div class="wrap"><div id="primary" class="content-area"><main id="main" class="site-main wpfc-sermon-container wpfc-lightning ' . esc_attr( $additional_classes ) . '">';
+		}
+		break;
+	case 'sydney':
+		// Sydney's sydney_single_template() and sydney_archive_template() (inc/extras.php),
+		// inside the container and row its header.php opens.
+		if ( function_exists( 'sydney_sidebar_position' ) ) {
+			$sydney_classes = sydney_sidebar_position();
+			if ( is_singular() ) {
+				$sydney_classes .= ' ' . apply_filters( 'sydney_content_area_class', get_theme_mod( 'fullwidth_single' ) ? 'fullwidth' : 'col-md-9' );
+			} else {
+				$sydney_classes .= ' archive-wrapper ' . ( function_exists( 'sydney_blog_layout' ) ? sydney_blog_layout() : '' ) . ' ' . apply_filters( 'sydney_content_area_class', 'col-md-9' );
+			}
+		} else {
+			$sydney_classes = 'col-md-9';
+		}
+		echo '<div id="primary" class="content-area ' . esc_attr( $sydney_classes ) . '">';
+		if ( is_singular() && function_exists( 'sydney_yoast_seo_breadcrumbs' ) ) {
+			// Prints only when Yoast breadcrumbs are available.
+			sydney_yoast_seo_breadcrumbs();
+		}
+		echo '<main id="main" class="post-wrap wpfc-sermon-container wpfc-sydney ' . esc_attr( $additional_classes ) . '" role="main">';
+		break;
+	case 'hestia':
+		// Hestia's single.php:11-16 with template-parts/content-single.php:11-22, and archive.php:55-72.
+		$hestia_sidebar = 'sidebar-right';
+		if ( function_exists( 'hestia_get_blog_layout_default' ) ) {
+			$hestia_sidebar = apply_filters( 'hestia_sidebar_layout', get_theme_mod( 'hestia_blog_sidebar_layout', hestia_get_blog_layout_default() ) );
+		}
+		$hestia_main = function_exists( 'hestia_layout' ) ? hestia_layout() : 'main main-raised';
+		if ( is_singular() ) {
+			// The hero, with the title in the default header layout.
+			do_action( 'hestia_before_single_post_wrapper' );
+			$hestia_col = apply_filters( 'hestia_filter_single_post_content_classes', 'col-md-8 single-post-container' );
+			echo '<div class="' . esc_attr( $hestia_main ) . '"><div class="blog-post blog-post-wrapper"><div class="container"><div class="section section-text"><div class="row">';
+		} else {
+			// The hero, with the archive title.
+			do_action( 'hestia_before_archive_content' );
+			$hestia_col = apply_filters( 'hestia_filter_archive_content_classes', 'col-md-8 archive-post-wrap' );
+			echo '<div class="' . esc_attr( $hestia_main ) . '"><div class="hestia-blogs" data-layout="' . esc_attr( $hestia_sidebar ) . '"><div class="container"><div class="row">';
+		}
+		if ( 'sidebar-left' === $hestia_sidebar && ! apply_filters( 'sm_disable_sidebar', false ) ) {
+			get_sidebar();
+		}
+		echo '<div class="' . esc_attr( $hestia_col ) . ' wpfc-sermon-container wpfc-hestia ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'twentyten':
+		// Twenty Ten's own single.php and archive.php markup (single.php:12-13).
+		echo '<div id="container"><div id="content" role="main" class="wpfc-sermon-container wpfc-twentyten ' . esc_attr( $additional_classes ) . '">';
+		break;
+	case 'colibri-wp':
+		// Colibri's own content markup (inc/src/Components/SingleContent.php and MainContent.php, via View::printIn).
+		// The .content div matters: the footer parallax script lifts #page-top > .content above the fixed footer.
+		$sm_colibri_type = is_singular() ? 'single' : 'archive';
+		echo '<div class="content position-relative colibri-main-content-' . esc_attr( $sm_colibri_type ) . '" id="content"><div class="d-flex h-section h-section-global-spacing position-relative main-section"><div class="h-section-grid-container h-section-boxed-container main-section-inner"><div class="h-row-container main-row"><div class="h-row gutters-col-0 main-row-inner"><div class="h-col h-col-12 h-col-md h-col-lg wpfc-sermon-container wpfc-colibri-wp ' . esc_attr( $additional_classes ) . '">';
 		break;
 	case 'kadence':
 		// Kadence's own page markup (template-parts/content/single.php), so its layout settings apply.
