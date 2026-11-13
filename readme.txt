@@ -4,7 +4,7 @@ Tags: church, sermon, podcast, preaching, audio
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 3.8.1
+Stable tag: 3.8.2
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ A maintained restoration of Sermon Manager: publish, organise, and podcast sermo
 
 == Description ==
 
-Mattytap Sermons lets a church publish sermons online with the structure they actually need: speakers, series, topics, books of the Bible, and service types, all as proper WordPress taxonomies, all searchable, all filterable. Add audio and video, attach handouts (PDF, DOC, PPT, anything), embed video from YouTube or Vimeo, and ship a fully-featured iTunes-compatible podcast feed for the whole library or for any individual series, speaker, topic, or book.
+Mattytap Sermons lets a church publish sermons online with the structure they actually need: speakers, series, topics, books of the Bible, and service types, all as proper WordPress taxonomies, all searchable, all filterable. Add audio and video, attach handouts (PDF, DOC, PPT, anything), embed video from YouTube or Vimeo, and publish a full podcast feed, ready for Apple Podcasts and other podcast apps, for the whole library or for any individual series, speaker, topic, or book.
 
 Mattytap Sermons is a maintained restoration of [Sermon Manager](https://wordpress.org/plugins/sermon-manager-for-wordpress/) by WP for Church. The original plugin was last published to WordPress.org in September 2024 (version 2.30.0); the upstream maintainer's web presence is no longer reachable, and several publicly-disclosed CVEs remain unpatched in 2.30.0 and earlier. Mattytap Sermons is the successor line. Existing Sermon Manager installs (including 2.30.0) can switch to Mattytap Sermons as a drop-in replacement: the database schema, custom post type (`wpfc_sermon`), taxonomies (`wpfc_preacher`, `wpfc_sermon_series`, etc.), all `wpfc_*` option keys, six core shortcodes, and view templates are preserved. Multi-attachments for notes and bulletin, post-body editor support, and Twenty Twenty-Four theme wrapper are cherry-picked from upstream 2.30.0.
 
@@ -22,14 +22,17 @@ Mattytap Sermons is a maintained restoration of [Sermon Manager](https://wordpre
 * Same custom post type and taxonomies: existing sermon data carries over without import
 * Same template files in `views/`: existing theme overrides continue to work
 * Same Bib.ly Bible-reference integration
-* Same iTunes-compatible podcast feeds
+* Same podcast feeds, at the same addresses, so subscribers carry on
 
 = What's new in Mattytap Sermons =
 
 * Active security maintenance, with [private vulnerability reporting](https://github.com/mattytap/Mattytap-Sermons/security) for responsible disclosure
 * Modernised for PHP 8.1+ and WordPress 6.0+
 * Bundled outdated third-party dependencies removed or upgraded (CMB2, wp-background-processing, the entry-views polyfill, taxonomy-images)
-* Continuing development on [GitHub](https://github.com/mattytap/Mattytap-Sermons)
+* Tested with 70 free themes, including every default Twenty theme, so sermon pages sit properly inside your theme's own layout, block themes included
+* Sites coming from Sermon Manager Pro or another Sermon Manager fork keep working pages: their old shortcodes and blocks show the standard sermon list instead of raw text or a blank space
+* Kinder to your visitors' privacy: YouTube sermons play from YouTube's reduced-tracking address, and the player's icons load from your own site
+* Source code and issue tracker on [GitHub](https://github.com/mattytap/Mattytap-Sermons)
 
 = Popular shortcodes =
 
@@ -50,7 +53,7 @@ Mattytap Sermons is a maintained restoration of [Sermon Manager](https://wordpre
 
 = Migrating from Sermon Manager =
 
-If you have an existing Sermon Manager install, install and activate Mattytap Sermons, then deactivate Sermon Manager. All your sermons, speakers, series, topics, and settings carry over without further action. The two plugins use the same database schema. Don't run both at once; the schema overlap will cause conflicts.
+If you have an existing Sermon Manager install, install Mattytap Sermons, deactivate Sermon Manager, then activate Mattytap Sermons. All your sermons, speakers, series, topics, and settings carry over without further action. The two plugins use the same database schema. Don't run both at once; the schema overlap will cause conflicts.
 
 = Migrating from Sermon Browser or Series Engine =
 
@@ -72,7 +75,7 @@ Yes. Sermon Manager is no longer receiving updates, and Mattytap Sermons continu
 
 = I'm coming from Sermon Manager. Will my sermons survive? =
 
-Yes. Mattytap Sermons uses the same database schema, custom post type, taxonomies, and option keys as Sermon Manager. Activate Mattytap Sermons, deactivate Sermon Manager, and existing sermons keep working. Don't run both at once. The overlapping schema will conflict.
+Yes. Mattytap Sermons uses the same database schema, custom post type, taxonomies, and option keys as Sermon Manager. Deactivate Sermon Manager, then activate Mattytap Sermons, and existing sermons keep working. Don't run both at once. The overlapping schema will conflict.
 
 = I'm coming from Sermon Manager Pro. What carries over? =
 
@@ -94,9 +97,15 @@ Yes. Your sermons are published as a podcast feed at your sermon archive's addre
 
 For developers, the same sermons are available as data through the WordPress REST API at `/wp-json/wp/v2/wpfc_sermon`.
 
-= How do I report a bug or request a feature? =
+= Where do I get help or report a bug? =
 
-[GitHub Issues](https://github.com/mattytap/Mattytap-Sermons/issues). For security issues, please use [private vulnerability reporting](https://github.com/mattytap/Mattytap-Sermons/security/advisories/new) rather than public issues.
+Open a topic on this plugin's [support forum](https://wordpress.org/support/plugin/mattytap-sermons/). If you're at home on GitHub, [GitHub Issues](https://github.com/mattytap/Mattytap-Sermons/issues) works too. The plugin is in maintenance mode, so bugs get fixed but new features are rarely added.
+
+For a security issue, please use [private vulnerability reporting](https://github.com/mattytap/Mattytap-Sermons/security/advisories/new) rather than either of those.
+
+= Are there blocks for the block editor? =
+
+Not in Mattytap Sermons itself. [Blocks for Sermon Manager](https://wordpress.org/plugins/blocks-for-sermon-manager/) is a separate plugin that adds sermon blocks and works with Mattytap Sermons. Its developer has reported seven bugs in our plugin since July, each one clear and well documented, and all are now fixed: Mattytap Sermons is better for his care. We keep the parts of our plugin his relies on stable.
 
 = Does it work with my theme? =
 
@@ -106,7 +115,7 @@ If your sermon pages look wrong, first turn on Theme Compatibility under Sermons
 
 = Is there a paid version or commercial support? =
 
-No. Mattytap Sermons is GPLv2 free software with no paid tier, no premium add-ons, and no commercial support. Bug fixes, feature requests, and translation contributions are welcome through GitHub.
+No. Mattytap Sermons is GPLv2 free software with no paid tier, no premium add-ons, and no commercial support. Help is free on the support forum. Code fixes are welcome on GitHub, and translations through [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/mattytap-sermons/).
 
 == External services ==
 
@@ -130,6 +139,10 @@ The Plyr player's icons are part of the plugin and load from your own site.
 Mattytap Sermons is a restoration of [Sermon Manager for WordPress](https://wordpress.org/plugins/sermon-manager-for-wordpress/), originally by WP for Church (Jason Westbrook and contributors). The full upstream contributor list is recorded in [CONTRIBUTORS.md](https://github.com/mattytap/Mattytap-Sermons/blob/main/CONTRIBUTORS.md). Translations were originally contributed by GITNE (German, Polish), Gilles Pilloud (French), and the Dutch translation behind v2.15.13.
 
 == Changelog ==
+
+= 3.8.2 =
+
+* Security: the details of a password-protected sermon could be seen without its password. Sites with no password-protected sermons were never affected. The passage, description, audio, video, notes and bulletin showed through the REST API, in sermon listings and feeds, and on the sermon page itself on block themes or with Theme Compatibility on. They now stay hidden until the password is given, as WordPress does for a protected post, and protected sermons are left out of the podcast feed. Partly inherited from Sermon Manager.
 
 = 3.8.1 =
 
@@ -321,6 +334,10 @@ First stable release of the renamed Mattytap Sermons line, and the first WordPre
 Earlier versions, from the 3.0 restoration to the 3.1 release candidates, are in [changelog.txt](https://github.com/mattytap/Mattytap-Sermons/blob/main/changelog.txt).
 
 == Upgrade Notice ==
+
+= 3.8.2 =
+
+Security fix: a password-protected sermon's details could be seen without its password. Please update if any of your sermons has a password. No data changes.
 
 = 3.8.1 =
 
