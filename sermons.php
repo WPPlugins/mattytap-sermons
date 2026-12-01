@@ -3,7 +3,7 @@
  * Plugin Name: Mattytap Sermons
  * Plugin URI: https://github.com/mattytap/Mattytap-Sermons
  * Description: A maintained restoration of WP-for-Church's Sermon Manager: add audio and video sermons, manage preachers, series, and more.
- * Version: 3.8.3
+ * Version: 3.8.4
  * Author: Matt Fawcett (restoration); WP for Church (original)
  * Author URI: https://github.com/mattytap
  * Requires at least: 6.0
@@ -163,7 +163,7 @@ class SermonManager { // phpcs:ignore
 		 */
 		$existing = (string) $post->post_content;
 
-		if ( '' !== trim( $existing ) && ! sm_is_generated_sermon_excerpt( $existing, $post ) ) {
+		if ( '' !== trim( $existing ) && ! sm_is_proven_sermon_summary( $existing, $post ) ) {
 			return;
 		}
 
@@ -214,6 +214,16 @@ class SermonManager { // phpcs:ignore
 				)
 			)
 		);
+
+		// The write above bypasses WordPress, so drop its cached copy, then
+		// record what the database actually holds so it's recognised later.
+		clean_post_cache( $post_ID );
+
+		$saved = get_post( $post_ID );
+
+		if ( $saved instanceof WP_Post && $saved->post_content === $content ) {
+			sm_record_sermon_summary( $post_ID, $content );
+		}
 	}
 
 	/**
@@ -819,8 +829,10 @@ class SermonManager { // phpcs:ignore
 
 						if ( 11 === $value ) {
 							$sm->render_sermon_into_content( $sermon_id, null, true );
-						} else {
+						} elseif ( sm_is_proven_sermon_summary( get_post_field( 'post_content', $sermon_id, 'raw' ), $sermon_id ) ) {
+							// Only our own summaries. This is a direct write with no revision behind it.
 							$wpdb->query( $wpdb->prepare( "UPDATE $wpdb->posts SET `post_content` = '' WHERE `ID` = %d", $sermon_id ) );
+							clean_post_cache( $sermon_id );
 						}
 					}
 
